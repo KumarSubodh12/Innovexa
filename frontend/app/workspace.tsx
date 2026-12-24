@@ -2,19 +2,23 @@
 
 import Link from "next/link";
 import ForecastChart from "./forecast-chart";
+import FulfillmentDialog from "./fulfillment-dialog";
+import PlanningStudio from "./planning-studio";
+import ReportDetail from "./report-detail";
+import RecordEditor, { type EditRecord } from "./record-editor";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity, AlertTriangle, ArrowDownLeft, ArrowRight, ArrowUpRight, BarChart3,
   Bell, Boxes, CalendarClock, Check, ChevronRight, ClipboardList,
   Cross, FileBarChart, LayoutDashboard, Menu, Package, Plus, Search, Sparkles,
-  Stethoscope, TrendingUp, Truck, X
+  Settings, Stethoscope, TrendingUp, Truck, X
 } from "lucide-react";
 
 type Medicine = { id:number; name:string; generic_name:string; category:string; reorder_level:number; quantity:number };
-type Batch = { id:number; medicine_id:number; medicine:string; batch_number:string; quantity:number; expiry:string; unit_cost:number; supplier:string|null };
-type Supplier = { id:number; name:string; contact:string };
+type Batch = { id:number; medicine_id:number; medicine:string; batch_number:string; quantity:number; expiry:string; unit_cost:number; supplier:string|null; supplier_id:number|null };
+type Supplier = { id:number; name:string; contact:string; lead_days:number };
 type Movement = { id:number; medicine:string; batch_number:string; kind:string; quantity:number; occurred:string };
-type Order = { id:number; supplier:string; medicine:string; quantity:number; status:string; created:string };
+type Order = { id:number; supplier:string; medicine:string; quantity:number; received_quantity:number; status:string; created:string };
 type Forecast = { points:{date:string; quantity:number}[]; history?:{date:string;quantity:number}[]; mae:number|null; baseline_mae:number|null; daily_estimate:number|null };
 type Data = {
   today:string; demo:boolean; medicines:Medicine[]; batches:Batch[]; suppliers:Supplier[];
@@ -22,7 +26,7 @@ type Data = {
   monthly:{month:string; in:number; out:number}[]; forecast:Forecast;
   metrics:{medicines:number; value:number; low:number; near:number};
 };
-type Section = "Command Center"|"Inventory"|"Expiry Center"|"AI Forecast"|"Suppliers"|"Reports"|"Activity";
+type Section = "Command Center"|"Inventory"|"Expiry Center"|"AI Forecast"|"Suppliers"|"Reports"|"Activity"|"Notifications"|"Settings";
 type Dialog = "search"|"medicine"|"batch"|"movement"|"supplier"|"order"|null;
 const navigation = [
   {name:"Command Center", icon:LayoutDashboard, group:"WORKSPACE"},
@@ -32,6 +36,8 @@ const navigation = [
   {name:"Reports", icon:FileBarChart, group:"INTELLIGENCE"},
   {name:"Suppliers", icon:Truck, group:"OPERATIONS"},
   {name:"Activity", icon:ClipboardList, group:"OPERATIONS"},
+  {name:"Notifications", icon:Bell, group:"OPERATIONS"},
+  {name:"Settings", icon:Settings, group:"WORKSPACE SETTINGS"},
 ] as const;
 const money = (n:number) => new Intl.NumberFormat("en-IN", {style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
 const shortDate = (s:string) => new Date(s+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
@@ -44,7 +50,9 @@ const descriptions:Record<Section,string> = {
   "AI Forecast":"Explore demand projections and evaluated model performance.",
   Suppliers:"Manage supplier records and purchase orders.",
   Reports:"Review inventory performance and export operational data.",
-  Activity:"Review the latest stock movements in your workspace."
+  Activity:"Review the latest stock movements in your workspace.",
+  Notifications:"Review stock and expiry alerts generated from your inventory.",
+  Settings:"Manage display preferences for this browser."
 };
 
 function MovementChart({data}:{data:Data["monthly"]}) {
@@ -147,6 +155,12 @@ export default function Workspace() {
   const [horizon,setHorizon]=useState(90);
   const [expiryDate,setExpiryDate]=useState<string|null>(null);
   const [period,setPeriod]=useState(12);
+  const [fulfillment,setFulfillment]=useState<{type:"issue"}|{type:"receive";orderId:number}|null>(null);
+  const [editing,setEditing]=useState<EditRecord|null>(null);
+  const [readAlerts,setReadAlerts]=useState<string[]>([]);
+  const [theme,setTheme]=useState("light");
+  const [reducedMotion,setReducedMotion]=useState(false);
+  const [preferencesReady,setPreferencesReady]=useState(false);
   const load=useCallback(async()=>{
     try {
       const r=await fetch("/api/workspace",{cache:"no-store"});
@@ -155,6 +169,23 @@ export default function Workspace() {
     } catch {setError("The inventory API is unavailable. Start the backend and try again.");}
   },[]);
   useEffect(()=>{void load();},[load]);
+  useEffect(()=>{
+    try{
+      const saved=JSON.parse(localStorage.getItem("innovexa-preferences")??"{}");
+      setTheme(saved.theme==="dark"?"dark":"light");
+      setReducedMotion(saved.reducedMotion===true);
+      const alerts=JSON.parse(localStorage.getItem("innovexa-read-alerts")??"[]");
+      if(Array.isArray(alerts))setReadAlerts(alerts.filter((x:unknown)=>typeof x==="string"));
+    }catch{}
+    setPreferencesReady(true);
+  },[]);
+  useEffect(()=>{
+    if(!preferencesReady)return;
+    document.documentElement.dataset.theme=theme;
+    document.documentElement.dataset.motion=reducedMotion?"reduced":"standard";
+    localStorage.setItem("innovexa-preferences",JSON.stringify({theme,reducedMotion}));
+    localStorage.setItem("innovexa-read-alerts",JSON.stringify(readAlerts));
+  },[theme,reducedMotion,readAlerts,preferencesReady]);
   useEffect(()=>{
     const sync=()=>{
       const requested=new URLSearchParams(window.location.search).get("section");
@@ -179,7 +210,7 @@ export default function Workspace() {
     const values:Record<string,string|number|null>={};
     for(const [k,v] of form.entries()) {
       const s=String(v);
-      values[k]=["medicine_id","batch_id","supplier_id","quantity","reorder_level","unit_cost"].includes(k)?(s===""?null:Number(s)):s;
+      values[k]=["medicine_id","batch_id","supplier_id","quantity","reorder_level","unit_cost","lead_days"].includes(k)?(s===""?null:Number(s)):s;
     }
     const endpoint={medicine:"medicines",batch:"batches",movement:"movements",supplier:"suppliers",order:"orders"}[dialog];
     setBusy(true);
@@ -202,6 +233,18 @@ export default function Workspace() {
   const searchResults=useMemo(()=>navigation.filter(n=>n.name.toLowerCase().includes(query.toLowerCase())),[query]);
   const medicineResults=useMemo(()=>data?.medicines.filter(m=>(m.name+" "+m.generic_name).toLowerCase().includes(query.toLowerCase())).slice(0,6)??[],[data,query]);
   const pageTitle=section==="Command Center"?"Command center":section;
+  const alerts=useMemo(()=>{
+    if(!data)return [];
+    return [
+      ...data.batches.filter(b=>b.quantity>0&&daysLeft(b.expiry,data.today)<=30).map(b=>({
+        id:"expiry-"+b.id,title:b.medicine+" · "+b.batch_number,
+        detail:daysLeft(b.expiry,data.today)<0?"Expired batch":"Expires "+shortDate(b.expiry),
+        section:"Expiry Center" as Section})),
+      ...data.medicines.filter(m=>m.quantity<m.reorder_level).map(m=>({
+        id:"low-"+m.id,title:m.name,detail:"Low stock · "+m.quantity+" units",section:"Inventory" as Section}))
+    ];
+  },[data]);
+  const unread=alerts.filter(a=>!readAlerts.includes(a.id)).length;
   return <div className="app-shell">
     {menu&&<button className="sidebar-scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
     <aside className={`sidebar ${menu?"is-open":""}`}>
@@ -224,7 +267,7 @@ export default function Workspace() {
         <div className="breadcrumbs"><span>Workspace</span><ChevronRight size={15}/><strong>{section}</strong></div>
         <div className="top-actions">
           <button className="search-trigger" onClick={()=>open("search")}><Search size={17}/><span>Search workspace</span><kbd>⌘ K</kbd></button>
-          <button className="icon-button" onClick={()=>go("Expiry Center")} aria-label="View expiry alerts"><Bell size={19}/>{!!data?.metrics.near&&<i className="notification-dot"/>}</button>
+          <button className="icon-button" onClick={()=>go("Notifications")} aria-label="View notifications"><Bell size={19}/>{unread>0&&<i className="notification-dot"/>}</button>
           <div className="top-avatar" title="Kumar Subodh">KS</div>
         </div>
       </header>
@@ -232,7 +275,7 @@ export default function Workspace() {
         <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> PHARMACY WORKSPACE</div><h1>{pageTitle}</h1><p>{descriptions[section]}</p></div>
           <div className="heading-actions">
             {section==="Command Center"||section==="Reports"?<button className="button secondary" onClick={exportCSV}><FileBarChart size={16}/> Export CSV</button>:null}
-            {section==="Inventory"&&<><button className="button secondary" onClick={()=>open("batch")}><Plus size={16}/> Add batch</button><button className="button primary" onClick={()=>open("medicine")}><Plus size={16}/> Add medicine</button></>}
+            {section==="Inventory"&&<><button className="button secondary" onClick={()=>setFulfillment({type:"issue"})}>FEFO issue</button><button className="button secondary" onClick={()=>open("batch")}><Plus size={16}/> Add batch</button><button className="button primary" onClick={()=>open("medicine")}><Plus size={16}/> Add medicine</button></>}
             {section==="Suppliers"&&<><button className="button secondary" onClick={()=>open("supplier")}><Plus size={16}/> Supplier</button><button className="button primary" onClick={()=>open("order")}><Plus size={16}/> Purchase order</button></>}
             {section==="Activity"&&<button className="button primary" onClick={()=>open("movement")}><Plus size={16}/> Stock movement</button>}
           </div>
@@ -267,28 +310,40 @@ export default function Workspace() {
             </section>
           </>}
           {section==="Inventory"&&<section className="panel"><div className="panel-heading"><div><h3>Medicine catalogue</h3><p>{matching.length} medicines</p></div><label className="inline-search"><Search size={16}/><input placeholder="Filter medicines" value={filter} onChange={e=>setFilter(e.target.value)}/></label></div>
-            <DataTable headers={["Medicine","Generic name","Category","Stock","Reorder level"]} rows={matching.map(m=>[<b key={m.id}>{m.name}</b>,m.generic_name,m.category,<span key={m.id} className={m.quantity<m.reorder_level?"status warn":"status good"}>{m.quantity} units</span>,m.reorder_level])}/>
+            <DataTable headers={["Medicine","Generic name","Category","Stock","Reorder level","Action"]} rows={matching.map(m=>[<b key={m.id}>{m.name}</b>,m.generic_name,m.category,<span key={m.id} className={m.quantity<m.reorder_level?"status warn":"status good"}>{m.quantity} units</span>,m.reorder_level,<button key={m.id} className="text-button" onClick={()=>setEditing({type:"medicine",record:m})}>Edit</button>])}/>
             <div className="subheading"><h3>Batch inventory</h3><button className="text-button" onClick={()=>open("movement")}>Record movement <ArrowRight size={15}/></button></div>
-            <BatchTable batches={data.batches} today={data.today}/>
+            <BatchTable batches={data.batches} today={data.today} onEdit={b=>setEditing({type:"batch",record:b})}/>
           </section>}
           {section==="Expiry Center"&&<section className="panel"><div className="panel-heading"><div><h3>Expiry timeline</h3><p>Active batches ordered by expiry</p></div><div className="segmented">{[30,60,90].map(n=><button className={horizon===n?"selected":""} key={n} onClick={()=>{setHorizon(n);setExpiryDate(null);}}>{n}d</button>)}</div></div>
             <ExpiryHeatmap batches={data.batches} today={data.today} horizon={horizon} selected={expiryDate} onSelect={setExpiryDate}/>
             <BatchTable batches={data.batches.filter(b=>b.quantity>0&&daysLeft(b.expiry,data.today)<=horizon&&(!expiryDate||b.expiry===expiryDate))} today={data.today}/>
           </section>}
-          {section==="AI Forecast"&&<section className="panel"><div className="panel-heading"><div><h3>Demand projection</h3><p>14-day aggregate forecast from recorded stock issues</p></div><div className="kpi-icon teal"><Sparkles size={20}/></div></div>
-            {data.forecast.points.length?<><ForecastChart forecast={data.forecast}/><div className="forecast-stats"><div><span>Estimated daily demand</span><strong>{data.forecast.daily_estimate} units</strong></div><div><span>Holdout MAE</span><strong>{data.forecast.mae}</strong></div><div><span>Baseline MAE</span><strong>{data.forecast.baseline_mae}</strong></div></div>
-              <DataTable headers={["Date","Projected units"]} rows={data.forecast.points.map(p=>[shortDate(p.date),p.quantity])}/>
-              <p className="footnote">A linear trend with weekday adjustments. MAE is measured on the last 14 days against a prior-week average baseline.</p></>:<p className="empty">At least 28 days of movement history are needed for forecasting.</p>}
-          </section>}
+          {section==="AI Forecast"&&<PlanningStudio aggregate={data.forecast} revision={data} onReview={name=>{go("Inventory");setFilter(name);}}/>}
           {section==="Suppliers"&&<section className="panel"><div className="panel-heading"><div><h3>Supplier directory</h3><p>Registered supply partners</p></div></div>
-            <DataTable headers={["Supplier","Contact"]} rows={data.suppliers.map(s=>[s.name,s.contact||"—"])}/>
-            <div className="subheading"><h3>Purchase orders</h3></div><DataTable headers={["Medicine","Supplier","Quantity","Status","Created"]} rows={data.orders.map(o=>[o.medicine,o.supplier,o.quantity,o.status,shortDate(o.created)])}/>
+            <DataTable headers={["Supplier","Contact","Lead time","Action"]} rows={data.suppliers.map(s=>[s.name,s.contact||"—",s.lead_days+" days",
+              <button key={s.id} className="text-button" onClick={()=>setEditing({type:"supplier",record:s})}>Edit</button>])}/>
+            <div className="subheading"><h3>Purchase orders</h3></div><DataTable headers={["Medicine","Supplier","Ordered","Received","Status","Created","Action"]} rows={data.orders.map(o=>[o.medicine,o.supplier,o.quantity,o.received_quantity,o.status,shortDate(o.created),["Pending","Partially received"].includes(o.status)?<button key={o.id} className="text-button" onClick={()=>setFulfillment({type:"receive",orderId:o.id})}>Receive <ArrowRight size={14}/></button>:"—"])}/>
           </section>}
-          {section==="Reports"&&<section className="panel"><div className="panel-heading"><div><h3>Inventory performance</h3><p>Monthly received and issued quantities</p></div></div><MovementChart data={data.monthly}/><div className="subheading"><h3>Expiry breakdown</h3></div><ExpiryChart expiry={data.expiry}/>
+          {section==="Reports"&&<><section className="panel"><div className="panel-heading"><div><h3>Inventory performance</h3><p>Monthly received and issued quantities</p></div></div><MovementChart data={data.monthly}/><div className="subheading"><h3>Expiry breakdown</h3></div><ExpiryChart expiry={data.expiry}/>
             <div className="subheading"><h3>Value by category</h3></div><CategoryValue data={data} onSelect={c=>{go("Inventory");setFilter(c);}}/>
-          </section>}
+          </section><ReportDetail revision={data} onReview={name=>{go("Inventory");setFilter(name);}}/></>}
           {section==="Activity"&&<section className="panel"><div className="panel-heading"><div><h3>Stock activity</h3><p>Latest 100 recorded movements</p></div></div>
             <DataTable headers={["Date","Medicine","Batch","Movement","Quantity"]} rows={data.movements.map(v=>[shortDate(v.occurred),v.medicine,v.batch_number,<span key={v.id} className="status good">{v.kind==="in"?<ArrowDownLeft size={13}/>:<ArrowUpRight size={13}/>} {v.kind==="in"?"Received":"Issued"}</span>,v.quantity])}/>
+          </section>}
+          {section==="Notifications"&&<section className="panel">
+            <div className="panel-heading"><div><h3>Inventory alerts</h3><p>{unread} unread alerts</p></div>
+              <button className="button secondary" onClick={()=>setReadAlerts(alerts.map(a=>a.id))}>Mark all read</button></div>
+            <div className="alert-list">{alerts.length?alerts.map(a=><div key={a.id} className={readAlerts.includes(a.id)?"alert-read":""}>
+              <span className="kpi-icon amber"><Bell size={17}/></span><div><b>{a.title}</b><p>{a.detail}</p></div>
+              <button className="text-button" onClick={()=>{setReadAlerts(prev=>[...new Set([...prev,a.id])]);go(a.section);}}>Review <ArrowRight size={14}/></button>
+            </div>):<p className="empty">No current inventory alerts.</p>}</div>
+          </section>}
+          {section==="Settings"&&<section className="panel">
+            <div className="panel-heading"><div><h3>Display preferences</h3><p>Saved in this browser</p></div></div>
+            <div className="settings-row"><div><b>Appearance</b><p>Choose the workspace colour theme.</p></div>
+              <select value={theme} onChange={e=>setTheme(e.target.value)}><option value="light">Light</option><option value="dark">Dark</option></select></div>
+            <div className="settings-row"><div><b>Reduce motion</b><p>Disable decorative transitions and animations.</p></div>
+              <input type="checkbox" checked={reducedMotion} onChange={e=>setReducedMotion(e.target.checked)} aria-label="Reduce motion"/></div>
           </section>}
         </>}
         <footer className="workspace-footer">INNOVEXA <span>·</span> Created by Kumar Subodh</footer>
@@ -301,7 +356,7 @@ export default function Workspace() {
           {query&&medicineResults.map(m=><button key={m.id} onClick={()=>{go("Inventory");setFilter(m.name);}}><Package size={16}/>{m.name}<ChevronRight size={15}/></button>)}
           {!searchResults.length&&!medicineResults.length&&<p className="empty">No matches found.</p>}</div></>:<form onSubmit={submit}>
         {dialog==="medicine"&&<><Field label="Medicine name" name="name"/><Field label="Generic name" name="generic_name"/><Field label="Category" name="category"/><Field label="Reorder level" name="reorder_level" type="number" defaultValue="20"/></>}
-        {dialog==="supplier"&&<><Field label="Supplier name" name="name"/><Field label="Contact desk" name="contact" optional/></>}
+        {dialog==="supplier"&&<><Field label="Supplier name" name="name"/><Field label="Contact desk" name="contact" optional/><Field label="Lead time (days)" name="lead_days" type="number" defaultValue="14"/></>}
         {(dialog==="batch"||dialog==="order")&&<label className="field">Medicine<select name="medicine_id" required defaultValue=""><option value="" disabled>Select medicine</option>{data?.medicines.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select></label>}
         {(dialog==="batch"||dialog==="order")&&<label className="field">Supplier<select name="supplier_id" required={dialog==="order"} defaultValue=""><option value="">{dialog==="batch"?"Optional supplier":"Select supplier"}</option>{data?.suppliers.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
         {dialog==="batch"&&<><Field label="Batch number" name="batch_number"/><Field label="Expiry date" name="expiry" type="date"/><Field label="Unit cost (INR)" name="unit_cost" type="number" step="0.01"/></>}
@@ -310,17 +365,22 @@ export default function Workspace() {
         <button className="button primary submit" disabled={busy}><Check size={16}/> {busy?"Saving…":"Save record"}</button>
       </form>}
     </div></div>}
+    {fulfillment&&data&&<FulfillmentDialog task={fulfillment} medicines={data.medicines} orders={data.orders}
+      onClose={()=>setFulfillment(null)} onDone={message=>{setFulfillment(null);setNotice(message);void load();}}/>}
+    {editing&&data&&<RecordEditor edit={editing} suppliers={data.suppliers} onClose={()=>setEditing(null)}
+      onDone={()=>{setEditing(null);setNotice("Changes saved.");void load();}}/>}
     {notice&&<div className="toast" role="status">{notice}</div>}
   </div>;
 }
 
 function Field({label,name,type="text",defaultValue,step,optional=false}:{label:string;name:string;type?:string;defaultValue?:string;step?:string;optional?:boolean}) {
-  return <label className="field">{label}<input name={name} type={type} required={!optional} defaultValue={defaultValue} min={type==="number"?"0":undefined} step={step??(type==="number"?"1":undefined)}/></label>;
+  return <label className="field">{label}<input name={name} type={type} required={!optional} defaultValue={defaultValue} min={type==="number"?(name==="lead_days"?"1":"0"):undefined} max={name==="lead_days"?"365":undefined} step={step??(type==="number"?"1":undefined)}/></label>;
 }
-function BatchTable({batches,today}:{batches:Batch[];today:string}) {
-  return <DataTable headers={["Medicine","Batch","Quantity","Expiry date","Status"]} rows={batches.map(b=>{
+function BatchTable({batches,today,onEdit}:{batches:Batch[];today:string;onEdit?:(b:Batch)=>void}) {
+  return <DataTable headers={["Medicine","Batch","Quantity","Expiry date","Status",...(onEdit?["Action"]:[])]} rows={batches.map(b=>{
     const days=daysLeft(b.expiry,today);
     return [<b key={b.id}>{b.medicine}</b>,b.batch_number,b.quantity,shortDate(b.expiry),
-      <span key={b.id} className={`status ${days<0?"critical":days<=30?"warn":"good"}`}>{days<0?"Expired":days===0?"Today":days+" days"}</span>];
+      <span key={b.id} className={`status ${days<0?"critical":days<=30?"warn":"good"}`}>{days<0?"Expired":days===0?"Today":days+" days"}</span>,
+      ...(onEdit?[<button key={b.id} className="text-button" onClick={()=>onEdit(b)}>Edit</button>]:[])];
   })}/>;
 }

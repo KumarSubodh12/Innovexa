@@ -21,12 +21,16 @@ The current build is a development prototype using SQLite and seeded demonstrati
 ## Current features
 
 - Command center with inventory value, low-stock counts, expiry distribution, stock health, movement and demand charts.
-- Medicine catalogue, batch registration and stock movement recording.
+- Medicine and batch editing, registration and stock movement recording.
+- FEFO allocation preview and stock issue across unexpired batches.
 - Expiry center with 30-, 60- and 90-day filters and a clickable calendar heatmap.
-- Supplier directory and purchase order creation.
-- Demand forecasting using linear regression with time and weekday features.
+- Supplier directory, purchase order creation and partial or full receiving into batches.
+- Aggregate and per-medicine demand forecasting using linear trends and weekday adjustments.
+- Replenishment suggestions based on supplier lead time, a seven-day buffer, unexpired stock and outstanding orders.
+- Editable supplier records and lead times. Planning uses the most recent order supplier, then the most recent batch supplier, with a 14-day default.
 - Holdout mean absolute error (MAE) and a prior-week baseline for comparison.
-- Inventory CSV export, category-value drill-downs, workspace search and responsive navigation.
+- Inventory CSV, Excel and PDF exports, category-value drill-downs, ABC and slow-moving stock analysis.
+- Inventory notifications and browser-local display preferences.
 - Interactive forecast chart with an indicative holdout-error band.
 - Green anatomical heart GLB with slow rotation, a holographic rim, DNA helix, floating capsules, ECG trace and a static reduced-motion fallback.
 - API tests covering inventory workflows and forecasting.
@@ -52,6 +56,14 @@ npm run dev
 ```
 
 Open http://localhost:3000 for the landing page or http://localhost:3000/workspace for the command center. API documentation is available at http://localhost:8000/docs.
+
+For a local production-style run, install the Python requirements and run `npm ci` in the frontend directory. Then run this command from the repository root.
+
+```powershell
+.\.venv\Scripts\python.exe scripts/run_local.py
+```
+
+The runner builds the frontend and starts both services. Use --skip-build to reuse an existing build. Stop with Ctrl+C.
 
 The first API start creates a local SQLite database with clearly labelled demo records. Set the INNOVEXA_DB environment variable to a different file path to use a separate database. A new path is seeded on first startup.
 
@@ -95,11 +107,11 @@ The frontend proxies API requests to the local service on port 8000. The anatomi
 
 ## Roadmap
 
-1. Expand batch allocation and first-expiry-first-out workflows.
-2. Add procurement receiving and richer inventory reports.
-3. Evaluate per-medicine forecasts against baselines using historical data.
+1. Extend FEFO allocation to additional stock workflows and batch reporting.
+2. Extend procurement workflows and inventory reporting.
+3. Improve per-medicine forecast evaluation and refine supplier lead-time estimates.
 4. Extend the data layer toward PostgreSQL and scheduled background processing.
-5. Improve accessibility, automated browser tests and deployment documentation.
+5. Expand accessibility and automated browser tests, then prepare deployment documentation.
 
 The broader proposed stack includes PostgreSQL, Redis, Celery, Docker and cloud hosting. These components are planned and are not part of the current local implementation.
 
@@ -116,5 +128,3 @@ Created and developed by **Kumar Subodh**.
 ### Visual asset
 
 The anatomical heart mesh and fallback image are derived from the [Anatomical Human Heart model](https://mint.gg/free-3d-models/anatomical-human-heart), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The application applies a green material to the mesh and uses a recoloured static image for reduced motion or unavailable WebGL.
-
-

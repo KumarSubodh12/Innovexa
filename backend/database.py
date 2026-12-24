@@ -14,3 +14,6 @@ def connect(path=DB_PATH):
 def initialize(path=DB_PATH):
     with connect(path) as db:
         db.executescript(Path(__file__).with_name("schema.sql").read_text())
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(suppliers)")}
+        if "lead_days" not in columns:
+            db.execute("ALTER TABLE suppliers ADD COLUMN lead_days INTEGER NOT NULL DEFAULT 14")

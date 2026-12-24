@@ -128,7 +128,11 @@ export default function Heart({cinematic=false}:{cinematic?:boolean}){
   const [ready,setReady]=useState(false);
   useEffect(()=>{
     const media=window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update=()=>setReduced(media.matches);
+    const update=()=>{
+      let preference=false;
+      try{preference=JSON.parse(localStorage.getItem("innovexa-preferences")??"{}").reducedMotion===true;}catch{}
+      setReduced(media.matches||preference);
+    };
     update();media.addEventListener("change",update);
     return()=>media.removeEventListener("change",update);
   },[]);
