@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Activity, ArrowRight, BarChart3, Boxes, CalendarClock, ChevronRight, Sparkles, Truck } from "lucide-react";
+import BodyAtlas from "./body-atlas";
 
 const Heart=dynamic(()=>import("./heart"),{ssr:false,loading:()=> <div className="landing-heart-loading"/>});
 const features=[
@@ -25,13 +26,14 @@ export default function Landing(){
   return <div className="marketing">
     <div className="cinema">
       <header className="marketing-nav">
-        <Link href="/" className="marketing-brand"><span><Activity size={24} strokeWidth={2.5}/></span>INNOVEXA</Link>
+        <Link href="/" className="marketing-brand"><span><Activity size={24} strokeWidth={2.5}/></span>MÉDISAVOIR</Link>
         <nav aria-label="Product navigation">
           <a href="#features">Features</a><a href="#intelligence">Intelligence</a><a href="#about">About</a>
         </nav>
         <Link href="/workspace" className="nav-cta">Open workspace <ArrowRight size={16}/></Link>
       </header>
-      <section className="cinema-hero">
+      <BodyAtlas/>
+      <section id="product-intro" className="cinema-hero">
         <div className="cinema-copy">
           <div className="cinema-eyebrow"><span/> SMART PHARMACY INTELLIGENCE</div>
           <h1>Smarter pharmacy.<br/><em>Healthier tomorrow.</em></h1>
@@ -66,6 +68,6 @@ export default function Landing(){
     </section>
     <section id="intelligence" className="marketing-callout"><div><div className="eyebrow"><span className="eyebrow-line"/> OPERATIONS</div><h2>Connected pharmacy workflows</h2><p>Keep supplier records and purchase orders alongside your inventory.</p></div>
       <Link className="button primary" href="/workspace?section=Suppliers"><Truck size={17}/> Supplier workspace <ArrowRight size={16}/></Link></section>
-    <footer id="about" className="marketing-footer"><strong>INNOVEXA</strong><span>Intelligence Behind Every Inventory Decision.</span><span>Created by Kumar Subodh</span></footer>
+    <footer id="about" className="marketing-footer"><strong>MÉDISAVOIR</strong><span>Intelligence Behind Every Inventory Decision.</span><span>Created by Kumar Subodh</span></footer>
   </div>;
 }

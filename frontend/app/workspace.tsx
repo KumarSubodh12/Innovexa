@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import ForecastChart from "./forecast-chart";
+import DecisionLab from "./decision-lab";
 import FulfillmentDialog from "./fulfillment-dialog";
 import PlanningStudio from "./planning-studio";
 import ReportDetail from "./report-detail";
@@ -11,7 +12,7 @@ import {
   Activity, AlertTriangle, ArrowDownLeft, ArrowRight, ArrowUpRight, BarChart3,
   Bell, Boxes, CalendarClock, Check, ChevronRight, ClipboardList,
   Cross, FileBarChart, LayoutDashboard, Menu, Package, Plus, Search, Sparkles,
-  Settings, Stethoscope, TrendingUp, Truck, X
+  Settings, Stethoscope, TrendingUp, Truck, X, FlaskConical
 } from "lucide-react";
 
 type Medicine = { id:number; name:string; generic_name:string; category:string; reorder_level:number; quantity:number };
@@ -26,13 +27,14 @@ type Data = {
   monthly:{month:string; in:number; out:number}[]; forecast:Forecast;
   metrics:{medicines:number; value:number; low:number; near:number};
 };
-type Section = "Command Center"|"Inventory"|"Expiry Center"|"AI Forecast"|"Suppliers"|"Reports"|"Activity"|"Notifications"|"Settings";
+type Section = "Command Center"|"Inventory"|"Expiry Center"|"AI Forecast"|"Decision Lab"|"Suppliers"|"Reports"|"Activity"|"Notifications"|"Settings";
 type Dialog = "search"|"medicine"|"batch"|"movement"|"supplier"|"order"|null;
 const navigation = [
   {name:"Command Center", icon:LayoutDashboard, group:"WORKSPACE"},
   {name:"Inventory", icon:Boxes, group:"WORKSPACE"},
   {name:"Expiry Center", icon:CalendarClock, group:"WORKSPACE"},
   {name:"AI Forecast", icon:Sparkles, group:"INTELLIGENCE"},
+  {name:"Decision Lab", icon:FlaskConical, group:"INTELLIGENCE"},
   {name:"Reports", icon:FileBarChart, group:"INTELLIGENCE"},
   {name:"Suppliers", icon:Truck, group:"OPERATIONS"},
   {name:"Activity", icon:ClipboardList, group:"OPERATIONS"},
@@ -48,6 +50,7 @@ const descriptions:Record<Section,string> = {
   Inventory:"Manage your medicine catalogue, batches and stock movements.",
   "Expiry Center":"Monitor batch expiry and prioritize stock by expiry date.",
   "AI Forecast":"Explore demand projections and evaluated model performance.",
+  "Decision Lab":"Explore inventory scenarios and review operational signals.",
   Suppliers:"Manage supplier records and purchase orders.",
   Reports:"Review inventory performance and export operational data.",
   Activity:"Review the latest stock movements in your workspace.",
@@ -171,10 +174,10 @@ export default function Workspace() {
   useEffect(()=>{void load();},[load]);
   useEffect(()=>{
     try{
-      const saved=JSON.parse(localStorage.getItem("innovexa-preferences")??"{}");
+      const saved=JSON.parse(localStorage.getItem("medisavoir-preferences")??localStorage.getItem("innovexa-preferences")??"{}");
       setTheme(saved.theme==="dark"?"dark":"light");
       setReducedMotion(saved.reducedMotion===true);
-      const alerts=JSON.parse(localStorage.getItem("innovexa-read-alerts")??"[]");
+      const alerts=JSON.parse(localStorage.getItem("medisavoir-read-alerts")??localStorage.getItem("innovexa-read-alerts")??"[]");
       if(Array.isArray(alerts))setReadAlerts(alerts.filter((x:unknown)=>typeof x==="string"));
     }catch{}
     setPreferencesReady(true);
@@ -183,8 +186,8 @@ export default function Workspace() {
     if(!preferencesReady)return;
     document.documentElement.dataset.theme=theme;
     document.documentElement.dataset.motion=reducedMotion?"reduced":"standard";
-    localStorage.setItem("innovexa-preferences",JSON.stringify({theme,reducedMotion}));
-    localStorage.setItem("innovexa-read-alerts",JSON.stringify(readAlerts));
+    localStorage.setItem("medisavoir-preferences",JSON.stringify({theme,reducedMotion}));
+    localStorage.setItem("medisavoir-read-alerts",JSON.stringify(readAlerts));
   },[theme,reducedMotion,readAlerts,preferencesReady]);
   useEffect(()=>{
     const sync=()=>{
@@ -226,7 +229,7 @@ export default function Workspace() {
     const csv=[["Medicine","Generic name","Category","Quantity","Reorder level"],...data.medicines.map(m=>[m.name,m.generic_name,m.category,m.quantity,m.reorder_level])]
       .map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-    const a=document.createElement("a");a.href=url;a.download="innovexa-inventory.csv";a.click();URL.revokeObjectURL(url);
+    const a=document.createElement("a");a.href=url;a.download="medisavoir-inventory.csv";a.click();URL.revokeObjectURL(url);
     setNotice("Inventory CSV exported.");
   };
   const matching=useMemo(()=>data?.medicines.filter(m=>(m.name+" "+m.generic_name+" "+m.category).toLowerCase().includes(filter.toLowerCase()))??[],[data,filter]);
@@ -248,7 +251,7 @@ export default function Workspace() {
   return <div className="app-shell">
     {menu&&<button className="sidebar-scrim" aria-label="Close navigation" onClick={()=>setMenu(false)}/>}
     <aside className={`sidebar ${menu?"is-open":""}`}>
-      <Link className="brand brand-link" href="/" aria-label="INNOVEXA landing page"><div className="brand-mark"><Activity size={26} strokeWidth={2.6}/></div><div><strong>INNOVEXA</strong><span>PHARMACY INTELLIGENCE</span></div></Link>
+      <Link className="brand brand-link" href="/" aria-label="MÉDISAVOIR landing page"><div className="brand-mark"><Activity size={26} strokeWidth={2.6}/></div><div><strong>MÉDISAVOIR</strong><span>PHARMACY INTELLIGENCE</span></div></Link>
       <div className="side-divider"/>
       <nav aria-label="Main navigation">{navigation.map((item,i)=>{
         const Icon=item.icon;
@@ -319,6 +322,7 @@ export default function Workspace() {
             <BatchTable batches={data.batches.filter(b=>b.quantity>0&&daysLeft(b.expiry,data.today)<=horizon&&(!expiryDate||b.expiry===expiryDate))} today={data.today}/>
           </section>}
           {section==="AI Forecast"&&<PlanningStudio aggregate={data.forecast} revision={data} onReview={name=>{go("Inventory");setFilter(name);}}/>}
+          {section==="Decision Lab"&&<DecisionLab data={data} onReview={name=>{go("Inventory");setFilter(name);}}/>}
           {section==="Suppliers"&&<section className="panel"><div className="panel-heading"><div><h3>Supplier directory</h3><p>Registered supply partners</p></div></div>
             <DataTable headers={["Supplier","Contact","Lead time","Action"]} rows={data.suppliers.map(s=>[s.name,s.contact||"—",s.lead_days+" days",
               <button key={s.id} className="text-button" onClick={()=>setEditing({type:"supplier",record:s})}>Edit</button>])}/>
@@ -346,7 +350,7 @@ export default function Workspace() {
               <input type="checkbox" checked={reducedMotion} onChange={e=>setReducedMotion(e.target.checked)} aria-label="Reduce motion"/></div>
           </section>}
         </>}
-        <footer className="workspace-footer">INNOVEXA <span>·</span> Created by Kumar Subodh</footer>
+        <footer className="workspace-footer">MÉDISAVOIR <span>·</span> Created by Kumar Subodh</footer>
       </main>
     </div>
     {dialog&&<div className="modal-backdrop" onMouseDown={()=>setDialog(null)}><div className="modal" role="dialog" aria-modal="true" aria-label={dialog==="search"?"Search workspace":"Add record"} onMouseDown={e=>e.stopPropagation()}>

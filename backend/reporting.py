@@ -60,7 +60,7 @@ def pdf_report(report):
     output = BytesIO()
     doc = SimpleDocTemplate(output, pagesize=A4, rightMargin=32, leftMargin=32, topMargin=35, bottomMargin=35)
     styles = getSampleStyleSheet()
-    story = [Paragraph("INNOVEXA Inventory Report", styles["Title"]),
+    story = [Paragraph("MÉDISAVOIR Inventory Report", styles["Title"]),
              Paragraph(f"Date: {report['date']} | Stock value: INR {report['total_value']:,.2f}", styles["Normal"]),
              Spacer(1, 18)]
     data = [["Medicine", "Units", "Value (INR)", "ABC", "Last issue"]]

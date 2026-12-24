@@ -3,7 +3,7 @@ import "./globals.css";
 import "./marketing.css";
 
 export const metadata: Metadata = {
-  title: "INNOVEXA | Pharmacy Intelligence",
+  title: "MÉDISAVOIR | Pharmacy Intelligence",
   description: "Smart pharmacy inventory, expiry monitoring and demand intelligence."
 };
 

@@ -2,7 +2,10 @@ from pathlib import Path
 import sqlite3
 import os
 
-DB_PATH = Path(os.environ.get("INNOVEXA_DB", Path(__file__).with_name("innovexa.sqlite3")))
+_new_db = Path(__file__).with_name("medisavoir.sqlite3")
+_legacy_db = Path(__file__).with_name("innovexa.sqlite3")
+_default_db = _legacy_db if _legacy_db.exists() and not _new_db.exists() else _new_db
+DB_PATH = Path(os.environ.get("MEDISAVOIR_DB") or os.environ.get("INNOVEXA_DB") or _default_db)
 
 
 def connect(path=DB_PATH):

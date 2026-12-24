@@ -1,4 +1,4 @@
-# INNOVEXA Daily Progress
+# MÉDISAVOIR Daily Progress
 
 ## Thursday, 24 December 2026
 
@@ -88,3 +88,29 @@
 - Reviewed the prepared procurement, planning and reporting changes for publication.
 - Confirmed the recorded backend test, TypeScript and production build results.
 - Prepared the updated README and daily progress log for this release.
+
+### Additional local anatomy preview
+- Added a green 3D mannequin above the existing homepage and selectable organ regions.
+- Added educational medicine examples with NHS references and a reduced-motion fallback.
+- Verified the frontend typecheck and production build, and checked organ selection in the local preview.
+
+### Anatomical atlas and Decision Lab
+- Replaced the procedural mannequin with attributed anatomical GLB meshes and selectable organ, muscle, bone, vessel and nerve layers.
+- Added rotation and region selection, with educational medicine examples and source links.
+- Added 12 Decision Lab tools for scenario planning, expiry review, stock coverage, supplier delays, inventory value, demand signals, batch history and daily briefings.
+- Added calculation tests for FEFO expiry and delayed arrivals.
+
+### Verification
+- Decision Lab calculation tests: 3 passed.
+- Frontend TypeScript check passed.
+
+### MÉDISAVOIR release
+- Renamed the product, repository-facing documentation, API and export labels.
+- Preserved legacy database and browser preference compatibility.
+- Added the attributed anatomical atlas and 12 Decision Lab tools.
+- Updated the local project directory and daily schedule to the new repository.
+
+### Verification
+- Backend: 10 tests passed, with one TestClient deprecation warning.
+- Decision Lab: 3 calculation tests passed, with a Node module-type warning.
+- Frontend TypeScript and production build passed.

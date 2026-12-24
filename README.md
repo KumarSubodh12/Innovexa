@@ -1,6 +1,6 @@
 <div align="center">
 
-# INNOVEXA
+# MÉDISAVOIR
 
 ### AI-Powered Smart Pharmacy Intelligence
 
@@ -14,7 +14,7 @@ Created & developed by **Kumar Subodh**
 
 ## Overview
 
-INNOVEXA is a local-first pharmacy inventory intelligence prototype. It brings medicine and batch records, stock movements, expiry monitoring, procurement records and demand projections into a clinical-style workspace.
+MÉDISAVOIR is a local-first pharmacy inventory intelligence prototype. It brings medicine and batch records, stock movements, expiry monitoring, procurement records and demand projections into a clinical-style workspace.
 
 The current build is a development prototype using SQLite and seeded demonstration data. It is not a deployed commercial healthcare system. Do not enter patient information.
 
@@ -33,6 +33,10 @@ The current build is a development prototype using SQLite and seeded demonstrati
 - Inventory notifications and browser-local display preferences.
 - Interactive forecast chart with an indicative holdout-error band.
 - Green anatomical heart GLB with slow rotation, a holographic rim, DNA helix, floating capsules, ECG trace and a static reduced-motion fallback.
+- Interactive green 3D mannequin on the homepage with selectable brain, lung, heart and stomach regions. Organ panels show educational medicine examples and link to NHS information.
+- Anatomical GLB layers for organs, muscles, bones, vessels and nerves. Drag to rotate and select regions including the arms, legs and intestines. Model attribution is in [ATTRIBUTION.md](frontend/public/models/marrow/ATTRIBUTION.md).
+- Decision Lab with a FEFO what-if simulator, expiry rescue queue, stock runway, reorder gap, supplier delay stress, capital concentration, demand variability, movement signals, batch explorer, coverage comparison, expiry exposure map and downloadable daily briefing.
+- Decision Lab estimates use available recent movement history and are for planning. Simulations do not change stock records.
 - API tests covering inventory workflows and forecasting.
 
 ## Run locally
@@ -65,7 +69,7 @@ For a local production-style run, install the Python requirements and run `npm c
 
 The runner builds the frontend and starts both services. Use --skip-build to reuse an existing build. Stop with Ctrl+C.
 
-The first API start creates a local SQLite database with clearly labelled demo records. Set the INNOVEXA_DB environment variable to a different file path to use a separate database. A new path is seeded on first startup.
+The first API start creates a local SQLite database with clearly labelled demo records. Set MEDISAVOIR_DB to a different file path to use a separate database. Existing INNOVEXA_DB settings and the legacy database remain supported. A new path is seeded on first startup.
 
 On macOS or Linux, use `source .venv/bin/activate` and run the same Python module commands with `python`.
 
@@ -78,6 +82,12 @@ From the repository root:
 Set-Location frontend
 npm run typecheck
 npm run build
+```
+
+Decision Lab calculation tests require Node.js 22.6 or newer.
+
+```powershell
+node --experimental-strip-types --test tests/decision-engine.test.mjs
 ```
 
 ## Architecture

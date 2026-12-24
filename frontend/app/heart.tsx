@@ -130,7 +130,7 @@ export default function Heart({cinematic=false}:{cinematic?:boolean}){
     const media=window.matchMedia("(prefers-reduced-motion: reduce)");
     const update=()=>{
       let preference=false;
-      try{preference=JSON.parse(localStorage.getItem("innovexa-preferences")??"{}").reducedMotion===true;}catch{}
+      try{preference=JSON.parse(localStorage.getItem("medisavoir-preferences")??localStorage.getItem("innovexa-preferences")??"{}").reducedMotion===true;}catch{}
       setReduced(media.matches||preference);
     };
     update();media.addEventListener("change",update);

@@ -22,7 +22,7 @@ def main():
     try:
         processes.append(subprocess.Popen([sys.executable, "-m", "uvicorn", "backend.main:app", "--port", "8000"], cwd=root))
         processes.append(subprocess.Popen([npm, "run", "start"], cwd=frontend))
-        print("Open http://localhost:3000 for INNOVEXA. Press Ctrl+C to stop.", flush=True)
+        print("Open http://localhost:3000 for MÉDISAVOIR. Press Ctrl+C to stop.", flush=True)
         while all(p.poll() is None for p in processes):
             time.sleep(0.5)
         raise SystemExit("A service stopped. Review the logs above.")

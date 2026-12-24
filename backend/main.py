@@ -19,7 +19,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="INNOVEXA Inventory API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="MÉDISAVOIR Inventory API", version="0.1.0", lifespan=lifespan)
 
 
 class Medicine(BaseModel):
@@ -153,7 +153,7 @@ def download_inventory_report(format: str):
     content = excel_report(report) if format == "xlsx" else pdf_report(report)
     media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" if format == "xlsx" else "application/pdf"
     return Response(content, media_type=media, headers={
-        "Content-Disposition": f'attachment; filename="innovexa-inventory-{report["date"]}.{format}"'
+        "Content-Disposition": f'attachment; filename="medisavoir-inventory-{report["date"]}.{format}"'
     })
 
 
