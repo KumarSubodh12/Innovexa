@@ -1,0 +1,9 @@
+node_modules/
+.next/
+__pycache__/
+*.pyc
+.venv/
+*.sqlite3
+*.sqlite3-*
+*.tsbuildinfo
+frontend/next-env.d.ts

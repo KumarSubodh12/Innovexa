@@ -6,9 +6,7 @@
 
 **Intelligence Behind Every Inventory Decision.**
 
-A proposed healthcare SaaS platform for medicine inventory, batch expiry monitoring, demand forecasting, and pharmacy operations.
-
-**Created & developed by Kumar Subodh**
+Created & developed by **Kumar Subodh**
 
 </div>
 
@@ -16,116 +14,107 @@ A proposed healthcare SaaS platform for medicine inventory, batch expiry monitor
 
 ## Overview
 
-INNOVEXA aims to help pharmacies, medical stores, and hospital pharmacies maintain a clear view of stock availability and expiry risk. The platform is designed to bring inventory workflows, purchasing, analytics, and explainable demand forecasts into one clinical-style workspace.
+INNOVEXA is a local-first pharmacy inventory intelligence prototype. It brings medicine and batch records, stock movements, expiry monitoring, procurement records and demand projections into a clinical-style workspace.
 
-**Project status:** Planning and architecture. This README describes the intended product. The application, integrations, and deployment are not yet implemented.
+The current build is a development prototype using SQLite and seeded demonstration data. It is not a deployed commercial healthcare system. Do not enter patient information.
 
-## The problem
+## Current features
 
-Manual stock tracking can make it difficult to identify near-expiry batches, prevent shortages, and understand purchasing patterns. INNOVEXA proposes a shared inventory record with timely alerts and data-driven planning tools.
+- Command center with inventory value, low-stock counts, expiry distribution, stock health, movement and demand charts.
+- Medicine catalogue, batch registration and stock movement recording.
+- Expiry center with 30-, 60- and 90-day filters and a clickable calendar heatmap.
+- Supplier directory and purchase order creation.
+- Demand forecasting using linear regression with time and weekday features.
+- Holdout mean absolute error (MAE) and a prior-week baseline for comparison.
+- Inventory CSV export, category-value drill-downs, workspace search and responsive navigation.
+- Interactive forecast chart with an indicative holdout-error band.
+- Green anatomical heart GLB with slow rotation, a holographic rim, DNA helix, floating capsules, ECG trace and a static reduced-motion fallback.
+- API tests covering inventory workflows and forecasting.
 
-## Product modules
+## Run locally
 
-| Module | Planned experience |
-| --- | --- |
-| Command Center | Stock valuation, medicine counts, low-stock indicators, expiry distribution, and recent activity |
-| Medicine Inventory | Searchable medicine catalogue, manufacturers, categories, prices, barcodes, and batch quantities |
-| Expiry Intelligence | Batch timelines, 30/60/90-day views, first-expiry-first-out (FEFO) suggestions, and quarantine tracking |
-| Forecasting Studio | Demand forecasts, uncertainty estimates, model evaluation, and replenishment suggestions |
-| Procurement | Supplier directory, purchase orders, goods received, and purchase history |
-| Analytics & Reports | Stock turnover, valuation, expiry losses, and downloadable reports |
-| Notifications | Low-stock and approaching-expiry updates |
-| Settings | Workspace preferences and activity history |
+Requirements are Python 3.11 or newer, Node.js 20.9 or newer, and npm.
 
-Forecasts are intended to support inventory planning. They will require evaluation against historical data before their accuracy can be assessed. INNOVEXA does not provide prescribing or clinical recommendations.
+From the repository root, start the API in one terminal.
 
-## Design direction
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --reload --port 8000
+```
 
-The interface should feel like a polished healthcare SaaS product, with a clinical white workspace, a deep navy navigation rail, and medical teal accents.
+In a second terminal, start the frontend.
 
-| Colour | Hex | Use |
-| --- | --- | --- |
-| Clinical white | `#F8FAFC` | Main background |
-| Medical teal | `#0D9488` | Brand and primary actions |
-| Deep navy | `#102A43` | Navigation and headings |
-| Mint | `#CCFBF1` | Soft highlights |
-| Success green | `#16A34A` | Healthy stock |
-| Alert amber | `#F59E0B` | Expiry warnings |
-| Critical red | `#DC2626` | Critical status |
-| Cool grey | `#E2E8F0` | Borders and dividers |
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
+```
 
-### Landing page
+Open http://localhost:3000 for the landing page or http://localhost:3000/workspace for the command center. API documentation is available at http://localhost:8000/docs.
 
-- Brand header with product navigation and a dashboard entry point.
-- Hero headline: **Intelligence That Keeps Healthcare Moving.**
-- A slowly rotating anatomical heart with teal lighting, subtle pulse, and optional ECG accents.
-- Feature sections introducing inventory, expiry tracking, forecasting, procurement, and analytics.
-- A static visual fallback for reduced motion and lower-powered devices.
+The first API start creates a local SQLite database with clearly labelled demo records. Set the INNOVEXA_DB environment variable to a different file path to use a separate database. A new path is seeded on first startup.
 
-The heart is a decorative visualization. The inventory workspace remains the core product.
+On macOS or Linux, use `source .venv/bin/activate` and run the same Python module commands with `python`.
 
-### Dashboard layout
+## Verification
 
-- Collapsible sidebar for the main modules.
-- Compact top bar with search, notifications, and workspace controls.
-- Four headline metrics for medicines, stock value, low stock, and near-expiry batches.
-- Inventory movement and expiry distribution charts.
-- Forecast summary, critical batches, and recent stock activity.
-- Responsive layouts, readable status labels, and clear loading, empty, and error states.
+From the repository root:
 
-## Proposed technology stack
-
-| Layer | Planned technologies |
-| --- | --- |
-| Frontend | Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui |
-| UI & charts | Lucide, Motion, TanStack Query, React Hook Form, Zod, Recharts |
-| 3D visuals | Three.js, React Three Fiber, Drei, optimized GLB/GLTF assets |
-| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
-| Data | PostgreSQL, Redis for caching and background queues |
-| Background work | Celery for scheduled inventory tasks |
-| Forecasting | Pandas, NumPy, scikit-learn, XGBoost where evaluation supports it |
-| Model lifecycle | MLflow for experiments, SHAP for model explanations where applicable |
-| Delivery | Docker Compose for local development, GitHub Actions for builds and tests |
-| Testing | Pytest, Vitest, Playwright |
-| Future hosting | AWS ECS, RDS PostgreSQL, and S3-compatible object storage |
-
-The stack is a roadmap. Start with the essentials and add supporting services as the product needs them.
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend -q
+Set-Location frontend
+npm run typecheck
+npm run build
+```
 
 ## Architecture
 
-The intended starting point is a modular monolith with separate background workers for scheduled tasks.
+| Layer | Current implementation |
+| --- | --- |
+| Web | Next.js App Router, React, TypeScript, responsive CSS |
+| Visuals | Three.js and React Three Fiber |
+| API | FastAPI and Pydantic |
+| Storage | SQLite with SQL schema |
+| Forecasting | Python ordinary least squares with weekday residual adjustments |
+| Tests | Pytest and FastAPI TestClient |
 
 ```text
 Next.js workspace
        |
-   FastAPI API
+    FastAPI
        |
-       +-- Medicine and batch inventory
-       +-- Expiry and FEFO planning
-       +-- Suppliers and procurement
-       +-- Forecasting and analytics
+       +-- Medicines, batches and stock movements
+       +-- Suppliers and purchase orders
+       +-- Expiry analytics and forecasting
        |
-   PostgreSQL
-       |
-   Background workers + Redis
+     SQLite
 ```
 
-The API will own business rules. The frontend will present data and handle user interactions. Forecasting jobs will use historical inventory and sales records, with time-based evaluation and a simple baseline for comparison.
+The frontend proxies API requests to the local service on port 8000. The anatomical heart is a decorative visualization and has no clinical meaning. Forecasts support inventory planning and require sufficient historical movement data. They do not provide prescribing advice.
 
-## Development roadmap
+## Roadmap
 
-1. **Foundation** — Build the responsive interface, API structure, data model, and command center.
-2. **Inventory** — Add medicine and batch management, stock movements, expiry tracking, suppliers, and alerts.
-3. **Forecasting** — Train and evaluate demand models, then present forecasts and replenishment suggestions.
-4. **Workspace** — Expand procurement, analytics, reporting, notifications, and multi-pharmacy workflows.
-5. **Delivery** — Add automated tests, local containers, deployment documentation, and operational monitoring.
+1. Expand batch allocation and first-expiry-first-out workflows.
+2. Add procurement receiving and richer inventory reports.
+3. Evaluate per-medicine forecasts against baselines using historical data.
+4. Extend the data layer toward PostgreSQL and scheduled background processing.
+5. Improve accessibility, automated browser tests and deployment documentation.
 
-## Getting started
+The broader proposed stack includes PostgreSQL, Redis, Celery, Docker and cloud hosting. These components are planned and are not part of the current local implementation.
 
-The application has not been scaffolded yet. Setup commands and environment instructions will be added when the first implementation is available.
+## Daily progress
+
+See [DAILY_PROGRESS.md](DAILY_PROGRESS.md) for dated work summaries and verification results.
 
 ## Ownership
 
-INNOVEXA is created and developed by **Kumar Subodh**.
+Created and developed by **Kumar Subodh**.
 
-Product credits and project documentation identify Kumar Subodh as the creator. Existing Git history should remain accurate.
+
+
+### Visual asset
+
+The anatomical heart mesh and fallback image are derived from the [Anatomical Human Heart model](https://mint.gg/free-3d-models/anatomical-human-heart), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The application applies a green material to the mesh and uses a recoloured static image for reduced motion or unavailable WebGL.
+
+
