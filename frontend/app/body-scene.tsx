@@ -7,6 +7,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import type { BodyLayer, OrganId } from "./body-atlas";
+import { addHeartAccents, heartbeat } from "./heart-effects";
 
 const path = "/models/marrow/";
 const baseFiles = [
@@ -82,13 +83,14 @@ function DetailLayer({ layer, materials, select }: { layer: Detail; materials: M
   return <group onPointerMove={e => pick(e,select)} onClick={e => pick(e,select)}><primitive object={scene}/></group>;
 }
 
-function Model({ active, layer, select }: { active: OrganId; layer: BodyLayer; select: (id: OrganId) => void }) {
+function Model({ active, layer, select, reducedMotion }: { active: OrganId; layer: BodyLayer; select: (id: OrganId) => void; reducedMotion: boolean }) {
   const gltfs = useLoader(GLTFLoader, baseFiles, loader => loader.setMeshoptDecoder(MeshoptDecoder));
   const materials = useMemo(() => {
     const result = {} as Materials;
     for (const [id,color] of Object.entries(colors)) result[id as OrganId] = new THREE.MeshPhysicalMaterial({
       color, emissive: color, emissiveIntensity: .07, metalness: .26, roughness: .3, clearcoat: .7, side: THREE.DoubleSide
     });
+    addHeartAccents(result.heart, 55);
     return result;
   }, []);
   const skin = useMemo(() => {
@@ -112,6 +114,26 @@ function Model({ active, layer, select }: { active: OrganId; layer: BodyLayer; s
       prepare(gltfs[5].scene,"organs",materials,"brain")
     ] };
   }, [gltfs,materials,skin]);
+  const heartParts = useMemo(() => {
+    const parts: { mesh: THREE.Mesh; position: THREE.Vector3; scale: THREE.Vector3; center: THREE.Vector3 }[] = [];
+    scenes.organs[3].traverse(o => {
+      if (!(o instanceof THREE.Mesh) || !o.visible || o.userData.atlasRegion !== "heart") return;
+      o.geometry.computeBoundingBox();
+      const center = o.geometry.boundingBox!.getCenter(new THREE.Vector3()).multiply(o.scale).applyQuaternion(o.quaternion);
+      parts.push({ mesh:o, position:o.position.clone(), scale:o.scale.clone(), center });
+    });
+    return parts;
+  }, [scenes]);
+  useFrame(({clock}) => {
+    if (layer !== "organs") return;
+    const beat = reducedMotion ? 0 : heartbeat(clock.elapsedTime);
+    const factor = 1 + beat * .045;
+    for (const part of heartParts) {
+      part.mesh.scale.copy(part.scale).multiplyScalar(factor);
+      part.mesh.position.copy(part.position).addScaledVector(part.center, 1-factor);
+    }
+    materials.heart.emissiveIntensity = (active === "heart" ? .4 : .07) + beat * .13;
+  });
   useEffect(() => {
     for (const [id,m] of Object.entries(materials)) m.emissiveIntensity = id === active ? .4 : .07;
   }, [active,materials]);
@@ -132,13 +154,25 @@ export default function BodyScene({ active, layer, onSelect, fallback }: {
   active: OrganId; layer: BodyLayer; onSelect: (id: OrganId) => void; fallback: ReactNode
 }) {
   const [failed,setFailed] = useState(false);
+  const [reducedMotion,setReducedMotion] = useState(true);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      let preference = false;
+      try { preference = JSON.parse(localStorage.getItem("medisavoir-preferences") ?? localStorage.getItem("innovexa-preferences") ?? "{}").reducedMotion === true; } catch {}
+      setReducedMotion(media.matches || preference);
+    };
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   return failed ? <>{fallback}</> : <Canvas camera={{position:[0,0,5.8],fov:42}} dpr={[1,1.5]} fallback={fallback}
     onCreated={({gl}) => gl.domElement.addEventListener("webglcontextlost", () => setFailed(true), {once:true})}>
     <ambientLight intensity={1.1}/>
     <directionalLight position={[3,4,5]} color="#c0ffe1" intensity={2.2}/>
     <pointLight position={[-3,1,2]} color="#37ffa4" intensity={18}/>
     <pointLight position={[2,-2,-3]} color="#47ffb9" intensity={20}/>
-    <Suspense fallback={null}><Model active={active} layer={layer} select={onSelect}/></Suspense>
+    <Suspense fallback={null}><Model active={active} layer={layer} select={onSelect} reducedMotion={reducedMotion}/></Suspense>
     <Controls/>
   </Canvas>;
 }

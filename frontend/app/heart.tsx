@@ -4,6 +4,7 @@ import { Canvas, useFrame, useLoader } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { addHeartAccents, heartbeat } from "./heart-effects";
 
 function AnatomicalModel({ready}:{ready:()=>void}) {
   const gltf=useLoader(GLTFLoader,"/models/anatomical-heart.glb");
@@ -23,13 +24,7 @@ function AnatomicalModel({ready}:{ready:()=>void}) {
         clearcoatRoughness:.25, normalMap:normal,
         emissive:"#00341d", emissiveIntensity:.16
       });
-      material.onBeforeCompile=shader=>{
-        shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>",`
-          #include <map_fragment>
-          float luminance = dot(diffuseColor.rgb, vec3(0.25,0.60,0.15));
-          diffuseColor.rgb = vec3(0.008,0.34,0.105) * (0.38 + luminance * 1.35);
-        `);
-      };
+      addHeartAccents(material, 9, true);
       object.material=material;
     });
     const rim=new THREE.ShaderMaterial({
@@ -48,7 +43,7 @@ function AnatomicalModel({ready}:{ready:()=>void}) {
         varying vec3 v;
         void main(){
           float f=pow(1.0-abs(dot(normalize(n),normalize(v))),2.4);
-          gl_FragColor=vec4(0.16,1.0,0.60,f*0.76);
+          gl_FragColor=vec4(mix(vec3(.16,1.0,.60),vec3(.88,1.0,.94),f*.65),f*.76);
         }`,
       transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
       polygonOffset:true,polygonOffsetFactor:-1
@@ -71,7 +66,7 @@ function AnatomicalModel({ready}:{ready:()=>void}) {
     const t=clock.elapsedTime;
     group.current.rotation.y=t*.22+pointer.x*.12;
     group.current.rotation.z=-.06+pointer.y*.025;
-    group.current.scale.setScalar(1+Math.sin(t*2.5)*.009);
+    group.current.scale.setScalar(1+heartbeat(t)*.045);
   });
   return <group ref={group}>
     <group scale={model.scale} position={model.center.clone().multiplyScalar(-model.scale).toArray()}>

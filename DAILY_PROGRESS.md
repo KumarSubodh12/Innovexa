@@ -114,3 +114,8 @@
 - Backend: 10 tests passed, with one TestClient deprecation warning.
 - Decision Lab: 3 calculation tests passed, with a Node module-type warning.
 - Frontend TypeScript and production build passed.
+
+### Heart visualization
+- Added white edge highlights and restrained red accents to the green heart models.
+- Added a double-pulse heartbeat animation with reduced-motion support.
+- Verified the frontend typecheck and production build. Backend tests passed (10), and Decision Lab tests passed (3).

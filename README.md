@@ -33,6 +33,7 @@ The current build is a development prototype using SQLite and seeded demonstrati
 - Inventory notifications and browser-local display preferences.
 - Interactive forecast chart with an indicative holdout-error band.
 - Green anatomical heart GLB with slow rotation, a holographic rim, DNA helix, floating capsules, ECG trace and a static reduced-motion fallback.
+- White edge highlights, red accents and a double-pulse heartbeat on the anatomical heart and atlas heart. The atlas heartbeat respects reduced-motion preferences.
 - Interactive green 3D mannequin on the homepage with selectable brain, lung, heart and stomach regions. Organ panels show educational medicine examples and link to NHS information.
 - Anatomical GLB layers for organs, muscles, bones, vessels and nerves. Drag to rotate and select regions including the arms, legs and intestines. Model attribution is in [ATTRIBUTION.md](frontend/public/models/marrow/ATTRIBUTION.md).
 - Decision Lab with a FEFO what-if simulator, expiry rescue queue, stock runway, reorder gap, supplier delay stress, capital concentration, demand variability, movement signals, batch explorer, coverage comparison, expiry exposure map and downloadable daily briefing.
