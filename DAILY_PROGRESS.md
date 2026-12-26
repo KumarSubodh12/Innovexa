@@ -119,3 +119,10 @@
 - Added white edge highlights and restrained red accents to the green heart models.
 - Added a double-pulse heartbeat animation with reduced-motion support.
 - Verified the frontend typecheck and production build. Backend tests passed (10), and Decision Lab tests passed (3).
+
+## Saturday, 26 December 2026
+
+### Heart animation tests
+- Added tests for the two heartbeat pulses and their repeating cycle.
+- Documented the test command in the README.
+- Both heartbeat tests passed, with a Node module-type warning.

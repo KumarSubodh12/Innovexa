@@ -89,6 +89,7 @@ Decision Lab calculation tests require Node.js 22.6 or newer.
 
 ```powershell
 node --experimental-strip-types --test tests/decision-engine.test.mjs
+node --experimental-strip-types --test tests/heart-effects.test.mjs
 ```
 
 ## Architecture
